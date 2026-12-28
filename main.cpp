@@ -1,17 +1,20 @@
 #include <httplib.h>
 #include <nlohmann/json.hpp>
-#include <qqwing/qqwing.hpp>
+#include <qqwing.hpp>
 
 using json = nlohmann::json;
+using namespace qqwing;
 
-static json boardToJson(const qqwing::SudokuBoard& b) {
-    json arr = json::array();
+static json arrayToGrid(const int* arr) {
+    json grid = json::array();
     for (int r = 0; r < 9; r++) {
         json row = json::array();
-        for (int c = 0; c < 9; c++) row.push_back(b.getValue(r + 1, c + 1));
-        arr.push_back(row);
+        for (int c = 0; c < 9; c++) {
+            row.push_back(arr[r * 9 + c]);
+        }
+        grid.push_back(row);
     }
-    return arr;
+    return grid;
 }
 
 int main() {
@@ -25,27 +28,24 @@ int main() {
         std::string diff = "medium";
         if (req.has_param("difficulty")) diff = req.get_param_value("difficulty");
 
-        qqwing::SudokuBoard board;
-        qqwing::SudokuGenerator gen;
-        gen.setRecordHistory(false);
-        gen.setPrintStyle(false);
+        SudokuBoard::Difficulty target = SudokuBoard::INTERMEDIATE;
+        if (diff == "easy") target = SudokuBoard::EASY;
+        else if (diff == "hard") target = SudokuBoard::EXPERT;
 
-        qqwing::Difficulty target = qqwing::Difficulty::INTERMEDIATE;
-        if (diff == "easy") target = qqwing::Difficulty::EASY;
-        else if (diff == "hard") target = qqwing::Difficulty::EXPERT;
+        SudokuBoard board;
+        board.setRecordHistory(true);
+        board.setLogHistory(false);
 
         int attempts = 0;
         do {
-            gen.generate();
+            board.generatePuzzle();
+            board.solve();
             attempts++;
-        } while (gen.getDifficulty() != target && attempts < 20);
-
-        const qqwing::SudokuBoard& puzzle = gen.getBoard();
-        const qqwing::SudokuBoard& solution = gen.getSolution();
+        } while (board.getDifficulty() != target && attempts < 50);
 
         json out = {
-            {"puzzle", boardToJson(puzzle)},
-            {"solution", boardToJson(solution)},
+            {"puzzle", arrayToGrid(board.getPuzzle())},
+            {"solution", arrayToGrid(board.getSolution())},
             {"difficulty", diff}
         };
         res.set_content(out.dump(), "application/json");
