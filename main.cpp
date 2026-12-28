@@ -79,6 +79,13 @@ int main() {
         }
     });
 
+
+
+    //LOGGING
+    svr.set_logger([](const httplib::Request& req, const httplib::Response& res) {
+        std::cout << req.method << " " << req.path << " -> " << res.status << std::endl;
+    });
+
     svr.listen("0.0.0.0", 8080);
     return 0;
 }
