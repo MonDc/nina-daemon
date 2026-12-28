@@ -1,6 +1,7 @@
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 #include <qqwing.hpp>
+#include "sudoku.hpp"
 
 using json = nlohmann::json;
 using namespace qqwing;
@@ -9,9 +10,7 @@ static json arrayToGrid(const int* arr) {
     json grid = json::array();
     for (int r = 0; r < 9; r++) {
         json row = json::array();
-        for (int c = 0; c < 9; c++) {
-            row.push_back(arr[r * 9 + c]);
-        }
+        for (int c = 0; c < 9; c++) row.push_back(arr[r * 9 + c]);
         grid.push_back(row);
     }
     return grid;
@@ -25,8 +24,7 @@ int main() {
     });
 
     svr.Post("/new", [](const httplib::Request& req, httplib::Response& res) {
-        std::string diff = "medium";
-        if (req.has_param("difficulty")) diff = req.get_param_value("difficulty");
+        std::string diff = req.has_param("difficulty") ? req.get_param_value("difficulty") : "medium";
 
         SudokuBoard::Difficulty target = SudokuBoard::INTERMEDIATE;
         if (diff == "easy") target = SudokuBoard::EASY;
@@ -49,6 +47,26 @@ int main() {
             {"difficulty", diff}
         };
         res.set_content(out.dump(), "application/json");
+    });
+
+    svr.Post("/check", [](const httplib::Request& req, httplib::Response& res) {
+        try {
+            auto body = json::parse(req.body);
+            res.set_content(sudoku::check(body.at("board")).dump(), "application/json");
+        } catch (...) {
+            res.status = 400;
+            res.set_content(json({{"error", "invalid json"}}).dump(), "application/json");
+        }
+    });
+
+    svr.Post("/hint", [](const httplib::Request& req, httplib::Response& res) {
+        try {
+            auto body = json::parse(req.body);
+            res.set_content(sudoku::hint(body.at("board"), body.at("solution")).dump(), "application/json");
+        } catch (...) {
+            res.status = 400;
+            res.set_content(json({{"error", "invalid json"}}).dump(), "application/json");
+        }
     });
 
     svr.listen("0.0.0.0", 8080);
