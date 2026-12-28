@@ -3,12 +3,12 @@ WORKDIR /app
 
 RUN apt-get update && apt-get install -y libqqwing-dev && rm -rf /var/lib/apt/lists/*
 
-# fetch single-header libs
 RUN curl -fsSL https://raw.githubusercontent.com/yhirose/cpp-httplib/master/httplib.h -o httplib.h \
- && curl -fsSL https://raw.githubusercontent.com/nlohmann/json/develop/single_include/nlohmann/json.hpp -o json.hpp
+ && mkdir -p nlohmann \
+ && curl -fsSL https://raw.githubusercontent.com/nlohmann/json/develop/single_include/nlohmann/json.hpp -o nlohmann/json.hpp
 
 COPY main.cpp .
-RUN g++ -O2 -std=c++17 main.cpp -o server -lqqwing
+RUN g++ -O2 -std=c++17 -I. main.cpp -o server -lqqwing -static-libstdc++ -static-libgcc
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y libstdc++6 libqqwing2v5 && rm -rf /var/lib/apt/lists/*
