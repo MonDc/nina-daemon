@@ -19,6 +19,16 @@ static json arrayToGrid(const int* arr) {
 int main() {
     httplib::Server svr;
 
+    // [cors] allow cross-origin calls from the frontend and answer preflight OPTIONS
+    svr.set_default_headers({
+        {"Access-Control-Allow-Origin", "*"},
+        {"Access-Control-Allow-Methods", "GET, POST, OPTIONS"},
+        {"Access-Control-Allow-Headers", "Content-Type"}
+    });
+    svr.Options(R"(.*)", [](const httplib::Request&, httplib::Response& res) {
+        res.status = 204;
+    });
+
     svr.Get("/ping", [](const httplib::Request&, httplib::Response& res) {
         res.set_content(json({{"ok", true}}).dump(), "application/json");
     });
